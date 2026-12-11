@@ -1,0 +1,862 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[textwidth=6.4in,top=.88in,bottom=.94in,footskip=.43in]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype,booktabs,array,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\definecolor{inkblue}{HTML}{184A68}
+\definecolor{seagreen}{HTML}{12675C}
+\definecolor{clay}{HTML}{A14B30}
+\hypersetup{colorlinks=true,linkcolor=inkblue,citecolor=inkblue,urlcolor=inkblue,
+  pdftitle={Residual complexity of Lipschitz monotone operators: From [1,16] to [27/4,625/49] and the sharp 27/4 affine primal-dual separation},
+  pdfauthor={Qian Peng and Peiwei Wu}}
+\urlstyle{same}
+\renewcommand{\bibfont}{\small\raggedright}
+\setlength{\bibsep}{4pt plus 1pt}
+\captionsetup[table]{position=top,skip=6pt}
+\setlength{\textfloatsep}{15pt plus 2pt minus 2pt}
+\setlength{\intextsep}{13pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\arraystretch}{1.12}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\out}{\mathrm{out}}
+\newcommand{\Kry}{\mathcal K}
+\newcommand{\Asim}{\mathcal A_{\mathrm{sim}}}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Span}{span}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\title{\LARGE Residual complexity of Lipschitz monotone operators\\[.38em]
+  \large From $[1,16]$ to $[27/4,625/49]$ and the sharp $27/4$ affine primal--dual separation}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How small a residual can $N$ forward evaluations of a monotone Lipschitz operator guarantee?
+For squared residual normalized by $L^2\|x_0-x_\star\|^2$, we narrow the interval for the leading constant from $[1,16]$ to $[27/4,625/49]$, a ratio of $2500/1323\approx1.89$.
+An anchored method with rational coefficients guarantees both $625/(49N^2)$ and $14/(N+1)^2$.
+For affine operators the asymptotic minimax constant is exactly $27/4$, including nonnormal linear parts. On normal affine operators the finite-query minimax value is the square of a constrained polynomial norm on the right half-disk. It equals $12-8\sqrt2$ at $N=2$.
+For quadratic saddles, knowledge of the primal--dual split gives the exact value $(2\lfloor N/2\rfloor+1)^{-2}$ and asymptotic constant $1$ with joint gradient queries. A common scalar span for the two coordinates retains the half-disk lower bound.
+The exact nonlinear minimax constant in $[27/4,625/49]$ and the existence of its defining limit remain open.
+\end{abstract}
+
+\section{Introduction and main results}
+
+Consider two ways to query a smooth quadratic saddle problem. A monotone forward oracle can return a signed gradient vector without revealing the orthogonal involution separating the primal and dual subspaces, or it can also supply that primal--dual split $J=\diag(I,-I)$. Both return the same vector at the same point. Knowing the split permits a sign change that exposes a symmetric Hessian. We will see that it changes the optimal leading constant in squared residual by a factor of $27/4$. This distinction also explains why a biaffine lower example understates the difficulty of a general monotone operator.
+
+\paragraph{Oracle and loss.}
+Let $F:\R^d\to\R^d$ be defined everywhere and satisfy
+\[
+ \ip{F(x)-F(y)}{x-y}\ge0,\qquad
+ \norm{F(x)-F(y)}\le L\norm{x-y}\qquad(x,y\in\R^d).
+\]
+The algorithm knows $L>0$, the anchor $x_0$, the dimension and the budget. Each query point may depend deterministically on all previous replies $F(x)$. After at most $N$ queries it may return any point $x_{\out}$. Measuring its residual incurs no further call. Given a zero $x_\star$, put $D=\norm{x_0-x_\star}$ and $f=F/L$. Write
+\[
+ V_N=\sup_{d\ge1}\ \inf_{\mathcal A_d}\ 
+     \sup_{F,x_0,x_\star:\,F(x_\star)=0,\ D>0}
+        \frac{\norm{f(x_{\out})}^2}{D^2}.
+\]
+The infimum ranges over the algorithms just described. Restricted instance or algorithm classes use the same order of quantifiers. Our upper bounds hold in unnormalized form also at $D=0$. The supremum over finite dimensions allows the dimension to grow with $N$. On the line there is a bisection algorithm with exponentially small normalized residual (Section~\ref{sec:budget}).
+
+A differentiable convex--concave loss $\mathcal L(u,v)$ with $L$-Lipschitz gradient gives $F=(\nabla_u\mathcal L,-\nabla_v\mathcal L)$. The sign change preserves distances between gradients. The two first-order inequalities for convexity and concavity give
+\[
+ \ip{F(u,v)}{(u-u',v-v')}\ \ge\ \mathcal L(u,v')-\mathcal L(u',v).
+\]
+Adding the inequality with the points exchanged gives monotonicity.
+
+\paragraph{The constant gap.}
+In the oracle model above, fast extragradient (FEG) of Lee and Kim and the dual method Dual-FEG of Yoon, Kim, Suh and Ryu execute $K$ extragradient iterations using $N=2K-1$ prior forward calls when returning $x_K$ unqueried (or $2K$ calls if $F(x_K)$ is also evaluated) \citep{lee2021fast,yoon2024optimal}, giving
+\[
+ \frac{\norm{F(x_K)}^2}{L^2D^2}
+ \le \frac{4}{K^2}
+ = \frac{16}{(N+1)^2}
+ \sim \frac{16}{N^2}.
+\]
+Conversely, the biaffine saddle examples of Yoon and Ryu enforce
+\[
+ \frac{\norm{F(x_{\out})}^2}{L^2D^2}
+ \ge \frac{1}{(2\lfloor N/2\rfloor+1)^2}
+ \sim \frac{1}{N^2}
+\]
+after $N$ deterministic first-order queries under the same initial-distance normalization \citep{yoon2021accelerated}. Yoon et al.\ identify the resulting factor of $16$ between the leading constants \citep{yoon2024optimal}. For nonexpansive fixed-point iteration, equivalently for a suitably scaled cocoercive residual, Park and Ryu obtained matching exact bounds \citep{park2022exact}. For a monotone Lipschitz residual, the upper and lower endpoints come from different geometries. We improve the upper endpoint by increasing the certified step length per oracle call, and the lower endpoint by allowing spectra throughout the half-disk.
+
+\begin{theorem}[A rational forward method]\label{thm:upper}
+For every $N\ge1$ there is an explicit deterministic algorithm with rational coefficients in units of $1/L$ such that
+\begin{equation}\label{eq:upper}
+ \norm{F(x_{\out})}^2\le L^2D^2
+ \min\!\left\{\frac{625}{49N^2},\,\frac{78400}{5041(N+1)^2}\right\}.
+\end{equation}
+Its asymptotic worst-case constant is exactly $625/49$. Proposition~\ref{prop:finite} improves the second term to $14/(N+1)^2$ with the same sharp asymptotic constant.
+\end{theorem}
+
+For $K=\{z\in\C:\operatorname{Re}z\ge0,\ |z|\le1\}$, put $\|q\|_K=\max_K|q|$ and
+\[
+ M_m=\min_{\deg q\le m,\ q(0)=0,\ q'(0)=1}\|q\|_K,\qquad
+ d_N=2\lfloor N/2\rfloor+1 .
+\]
+An affine oracle has the normalized form $f(x)=A(x-x_\star)$, where $A+A^\top\succeq0$ and $\|A\|\le1$. It is normal when $AA^\top=A^\top A$.
+
+\begin{theorem}[Affine minimax complexity]\label{thm:aff}
+On all affine monotone operators the dimension-uniform minimax value satisfies $\lim_{N\to\infty}N^2V_N^{\rm aff}=27/4$. On real normal affine operators its exact value is $M_{N+1}^2$ for every $N\ge1$, even for unrestricted adaptive queries.
+For $m=N+1$ and $B_m=\lceil\sqrt{4m^2/27}\rceil+256\lceil\sqrt m\rceil$,
+\begin{equation}\label{eq:aff}
+ M_m^2\ge\max\{d_N^{-2},B_m^{-2}\},\qquad
+ \lim_{m\to\infty}m^2M_m^2=\frac{27}{4}.
+\end{equation}
+In particular $M_3^2=12-8\sqrt2$.
+\end{theorem}
+
+\begin{theorem}[The primal--dual split]\label{thm:split}
+For quadratic convex--concave losses with known split $J=\diag(I,-I)$ and $N$ joint queries, the exact deterministic minimax value is $d_N^{-2}$. The same equality holds when each coordinate block must stay in its own gradient span. In the common-scalar span class $\Asim$, the exact value on normal quadratic saddles is $M_{N+1}^2$. The ratio of the two asymptotic constants is $27/4$.
+\end{theorem}
+
+Here a span condition applies to displacements from the anchor, at every query and at the output. Separate spans allow different coefficients for the primal and dual displacements. In $\Asim$ a displacement is a linear combination of the previous \emph{signed joint} replies, with the same scalar multiplying both components of each reply. The coefficients in either class may depend on the transcript. Table~\ref{tab:classes} gives the guarantees under these conventions. Figure~\ref{fig:gap} shows how enlarging the spectral set changes the lower endpoint.
+
+\begin{table}[htbp]\centering
+\caption{Dimension-uniform squared-residual guarantees. For a leading constant, the two endpoints bound the lower and upper limits of the minimax value multiplied by $N^2$.}\label{tab:classes}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.44\linewidth}Y@{}}
+\toprule
+Instance class and information & Minimax guarantee\\
+\midrule
+Monotone Lipschitz, forward values & Leading constant between $27/4$ and $625/49$\\
+Affine monotone, forward values & Exact leading constant $27/4$, including nonnormal parts\\
+Normal affine, forward values & Exact $M_{N+1}^2$ for every $N$\\
+Quadratic saddle, known split, joint queries & Exact $d_N^{-2}$, unrestricted or separate spans\\
+Normal quadratic saddle, joint scalar span & Exact $M_{N+1}^2$ for $\Asim$\\
+Smooth convex--concave saddle, known split & Leading constant between $1$ and $625/49$\\
+Quadratic saddle, one adaptive partial per call & Between $d_N^{-2}$ and $d_{\lfloor N/2\rfloor}^{-2}$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,>=Stealth]
+ \begin{scope}
+  \node[anchor=west,font=\small\bfseries] at (-1.25,1.85) {(a) Spectral sets};
+  \fill[seagreen!13] (0,-1.12) arc[start angle=-90,end angle=90,radius=1.12] --cycle;
+  \draw[->,gray] (-.78,0)--(1.61,0) node[right] {$\operatorname{Re}z$};
+  \draw[->,gray] (0,-1.40)--(0,1.40);
+  \draw[seagreen,thick] (0,-1.12) arc[start angle=-90,end angle=90,radius=1.12];
+  \draw[clay,very thick] (0,-1.12)--(0,1.12);
+  \fill[clay] (0,-1.12) circle (1.4pt) (0,1.12) circle (1.4pt);
+  \node[left] at (-.03,1.12) {$i$}; \node[left] at (-.03,-1.12) {$-i$};
+  \node[below left] at (0,0) {$0$}; \node[below right] at (1.06,0) {$1$};
+  \node[seagreen] at (.55,.43) {$K$};
+  \draw[->,inkblue,thick] (1.72,.52) to[bend left=10] node[above] {$\Phi$} (3.18,.52);
+  \fill[inkblue!8] (3.82,.3) circle (.57);
+  \fill[white] (3.82,.3) circle (.38);
+  \draw[inkblue] (3.82,.3) circle (.38);
+  \node[font=\footnotesize] at (3.80,-.59) {$|\Phi|>1$ outside};
+  \node[font=\footnotesize] at (1.53,-1.65) {$|\Phi'(0)|=4/(3\sqrt3)$};
+ \end{scope}
+ \begin{scope}[xshift=6.10cm]
+  \node[anchor=west,font=\small\bfseries] at (0,1.85) {(b) Squared-residual constants};
+  \node[anchor=west,font=\footnotesize] at (0,1.12) {FEG and the biaffine lower bound};
+  \draw[gray,very thick] (.08,.61)--(5.13,.61);
+  \fill[gray] (.08,.61) circle (2pt) (5.13,.61) circle (2pt);
+  \node[below] at (.08,.55) {$1$}; \node[below] at (5.13,.55) {$16$};
+  \node[fill=white,inner xsep=3pt,inner ysep=1pt,font=\footnotesize] at (2.60,.61) {$16\times$};
+  \node[anchor=west,font=\footnotesize] at (0,-.32) {Affine lower bound and rational blocks};
+  \draw[seagreen,very thick] (2.016,-.87)--(4.038,-.87);
+  \fill[seagreen] (2.016,-.87) circle (2pt) (4.038,-.87) circle (2pt);
+  \node[below] at (2.016,-.94) {$27/4$};
+  \node[below] at (4.038,-.94) {$625/49$};
+  \node[text=seagreen,fill=white,inner xsep=3pt,inner ysep=1pt,font=\footnotesize] at (3.02,-.87) {$1.89\times$};
+ \end{scope}
+\end{tikzpicture}
+\caption{Biaffine saddle spectra lie on $[-i,i]$ (the vertical segment). Normal monotone contractions realize the whole shaded half-disk. The exterior map at the origin sets the affine lower endpoint. The two intervals on the right use a common linear scale.}\label{fig:gap}
+\end{figure}
+
+\subsection{Related work}
+Halpern anchoring gives near-optimal methods for monotone inclusions \citep{diakonikolas2020halpern,trandinh2021halpern}. Yoon and Ryu obtained the accelerated squared-gradient rate and a biaffine lower bound \citep{yoon2021accelerated}. Lee and Kim proved the FEG bound, and Yoon et al.\ derived Dual-FEG with the same guarantee \citep{lee2021fast,yoon2024optimal}. Cai, Oikonomou and Zheng studied last-iterate extragradient and optimistic methods for constrained problems, and Cai and Zheng developed accelerated single-call methods \citep{cai2022finite,cai2023accelerated}. Jiang and Yoon's anchored extra-proximal framework accepts any inner solver passing a relative-error test \citep[Section~3]{jiang2026anchored}. Our upper bound comes from a rational inner solver whose certified progress exceeds one half per forward call.
+
+Azizian et al.\ related acceleration in smooth games to the shape of the spectrum \citep{azizian2020accelerating}. Coleman and Smith computed exterior maps and Faber polynomials for circular sectors \citep{coleman1987faber}. Chen et al.\ connect one-sided matrix--vector complexity with polynomial filters for residuals relative to the right-hand side \citep[Theorem~1.7]{chen2026new}. Normalizing by initial distance imposes a boundary zero and a prescribed derivative. We use that condition to compute a sharp constant, then transfer the polynomial upper bound to nonnormal matrices.
+
+Performance estimation expresses worst-case inequalities as constraints on Gram matrices \citep{drori2014performance}. Exact smooth convex interpolation supplies the converse for the function classes treated by Taylor, Hendrickx and Glineur \citep{taylor2017smooth}. Rotaru, Glineur and Patrinos obtained exact gradient-descent rates in gradient norm, and Kim treated the function-value criterion \citep{rotaru2026exact,kim2025proof}. For monotone Lipschitz maps, pairwise inequalities suffice to certify our upper bounds. A three-point obstruction in Section~\ref{sec:nonlinear} explains why a feasible Gram matrix alone cannot prove the corresponding lower bound.
+
+\section{Anchored relative-error blocks}\label{sec:blocks}
+
+In the standard two-call FEG block, a unit step is the largest one certified by Lipschitz continuity, so its progress per call is $\rho=s/m=1/2$ and the potential gives $4/\rho^2=16$.
+Sampled half-disk constants near $13$ for several one-call variants suggest faster progress, yet at eight calls the pairwise performance estimate for the three-gradient memory variant already gives a shifted constant near $19.89$ (Section~\ref{sec:numerics}).
+We therefore use extra queries inside a block to certify a longer step on every monotone Lipschitz map.
+
+\subsection{The endpoint potential}
+At an endpoint $x$ let $g=f(x)$, and let $T\ge0$ denote the sum of the step lengths already taken. For a new length $s>0$ set
+\[
+ T'=T+s,\qquad a=T/T',\qquad b=ax+(1-a)x_0-sa g,\qquad G(w)=f(b+w)-ag .
+\]
+The product $ag$ is known to be zero at initialization. For a block of nominal cost $m$, query $g_i=G(w_i)$ for $i=0,\ldots,m-2$, where
+\[
+ w_0=0,\qquad w_i=-\sum_{j<i}H_{ij}g_j,\qquad
+ v=\sum_{j=0}^{m-2}c_jg_j,\qquad x'=b-sv .
+\]
+Write $w_{m-1}=-sv$ and $g_{m-1}=G(w_{m-1})$ for the endpoint quantities. The last value is needed by the algorithm only if another block follows. We seek the certificate
+\begin{equation}\label{eq:relative}
+ E=2\ip{g_{m-1}}{v}-\norm{g_{m-1}}^2\ge0 .
+\end{equation}
+Indeed, with $h=ag+v$ and $g'=f(x')$, the update is $x'=ax+(1-a)x_0-sh$ and $E=\norm{h-ag}^2-\norm{g'-h}^2$. This is the single-valued case of the anchored extra-proximal step of Jiang and Yoon \citep[Section~3, Algorithm~1 and Lemma~3.2]{jiang2026anchored}, with residual $s(g'-h)$, displacement $-sv$ and relative-error tolerance one. The fixed-step potential also appears in the FEG analysis \citep{lee2021fast}.
+
+\begin{lemma}[Endpoint potential]\label{lem:potential}
+Set $V(T,x)=T^2\norm{f(x)}^2/2+T\ip{f(x)}{x-x_0}$. The exact one-block identity is
+\begin{equation}\label{eq:potential}
+ V(T,x)-V(T',x')=\frac{TT'}s\ip{g-g'}{x-x'}+\frac{(T')^2}{2}E .
+\end{equation}
+From $V(0,x_0)=0$, any sequence of blocks satisfying \eqref{eq:relative} gives $T^2\norm{f(x)}^2\le4D^2$ at its endpoint.
+\end{lemma}
+\begin{proof}
+Insert $T'(x'-x_0)=T(x-x_0)-sT'h$ and $x-x'=(1-a)(x-x_0)+sh$ into the right side of \eqref{eq:potential}. Expanding $E=\norm{h-ag}^2-\norm{g'-h}^2$ cancels the terms involving $h$ and gives the left side, also for $T=0$. Monotonicity and \eqref{eq:relative} then give $V(T,x)\le0$. Completing the square at any zero gives
+\begin{equation}\label{eq:endpoint}
+ D^2-\tfrac14T^2\norm{g}^2
+ =\norm{x_0-x_\star-Tg/2}^2-V(T,x)+T\ip{g}{x-x_\star}.
+\end{equation}
+All three terms on the right are nonnegative.
+\end{proof}
+
+\subsection{A rational sum of squares}
+For $m=2$ take $s=1$ and $c=(1)$. Here $E=\norm{g_0}^2-\norm{g_1-g_0}^2$. For this same two-call rule a length $s>1$ fails on an isometry, since $\norm{g_1-g_0}=s\norm{g_0}$. For $m=3$ take
+\[
+ s=\frac{31}{20},\qquad H_{10}=\frac23,\qquad c=(1/7,4/7).
+\]
+The progress is already $31/60>1/2$. For $m=10$ use the coefficients in Appendix~\ref{app:block}, with $s=28/5$ and $s/m=14/25$.
+
+To verify all three rules, represent a linear combination of $g_0,\ldots,g_{m-1}$ by its column of coefficients in $\Q^m$. Let $e_i$ be the coordinate unit vectors, pad $c$ with a final zero, and let $u_i$ represent $w_i$. Thus $u_0=0$, the internal rows are $u_i=-\sum_{j<i}H_{ij}e_j$, and $u_{m-1}=-sc$. Write $S(p,q)=(pq^\top+qp^\top)/2$. For $i>j$ put $u=u_i-u_j$, $e=e_i-e_j$, and define
+\begin{equation}\label{eq:gram}
+\begin{aligned}
+ D_{ij}&=S(u,e),\qquad B_{ij}=uu^\top-ee^\top,\\
+ Q&=2S(e_{m-1},c)-e_{m-1}e_{m-1}^\top
+     -\sum_{i>j}(\lambda_{ij}D_{ij}+\mu_{ij}B_{ij}) .
+\end{aligned}
+\end{equation}
+For two queries the single multiplier pair is $(0,1)$ and $Q=0$. For three queries the pairs in order $(1,0),(2,0),(2,1)$ are
+\[
+ \tfrac1{100}(0,47),\qquad \tfrac1{100}(23,0),\qquad \tfrac1{100}(76,101).
+\]
+Appendix~\ref{app:block} gives all the ten-query multipliers. In every case $\lambda_{ij},\mu_{ij}\ge0$.
+
+Let $\Delta_j$ denote the leading determinant of order $j$ of $Q$, with $\Delta_0=1$. For $m=3,10$ put $\delta_j=\Delta_{j+1}/\Delta_j$. The unit lower triangular factor has entries, for $i\ge j$,
+\[
+ \ell_{ij}=\frac{\det Q[(0,\ldots,j-1,i),(0,\ldots,j)]}{\Delta_{j+1}} .
+\]
+The exact pivot floors below certify positivity. For reproducibility, start with $C=Q$, take $\delta_j=C_{jj}$ and $\ell_{ij}=C_{ij}/\delta_j$, then replace the trailing entries by $C_{ik}-C_{ij}C_{jk}/\delta_j$. Schur complementation of a bordered leading minor proves the determinant formulas. Each elimination subtracts $\delta_j \ell_{\cdot j}\ell_{\cdot j}^{\top}$ from the current quadratic form.
+
+\begin{center}\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+$m$ & $\lfloor10^9\delta_j\rfloor$ in elimination order\\
+\midrule
+3 & $9963208,\ 12606244,\ 9902417$\\
+10 & $67833,\ 21404,\ 22496,\ 14065,\ 12560,\ 8877,\ 1480,\ 3252,\ 3765,\ 10937$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Pairing \eqref{eq:gram} with the Gram matrix of the actual vectors now gives the identity
+\begin{equation}\label{eq:sos}
+\begin{aligned}
+ E={}&\sum_{i>j}\left[\lambda_{ij}\ip{w_i-w_j}{g_i-g_j}
+       +\mu_{ij}\big(\norm{w_i-w_j}^2-\norm{g_i-g_j}^2\big)\right]\\
+    &+\sum_{j=0}^{m-1}\delta_j\left\|\sum_{i=j}^{m-1}\ell_{ij}g_i\right\|^2 .
+\end{aligned}
+\end{equation}
+For $m=2$ the sum of squares on the second line is empty. The translated map $G$ inherits monotonicity and the unit Lipschitz constant. Thus every term is nonnegative for actual vectors, in any dimension.
+
+\subsection{Packing, short budgets and sharpness}\label{sec:budget}
+For $N\ge4$, divide $N+1$ by ten, writing $N+1=10k+r$ with $0\le r<10$. If $r=1$, replace $(k,1)$ by $(k-1,11)$. Take $k$ blocks of size ten and append the blocks in Table~\ref{tab:packing}. Each block uses $m-1$ internal evaluations. Except in the first block, it also queries the preceding endpoint. Returning the last endpoint unevaluated gives exactly $\sum m-1=N$ calls.
+
+\begin{table}[htbp]\centering
+\caption{Short blocks after the ten-query blocks. A dash denotes the empty sequence.}\label{tab:packing}
+\small
+\begin{tabular}{@{}rll@{\hspace{2.9em}}rll@{}}
+\toprule
+$r$ & Blocks & Length sum & $r$ & Blocks & Length sum\\
+\midrule
+0 & --- & $0$ & 6 & $3,3$ & $31/10$\\
+2 & $2$ & $1$ & 7 & $3,2,2$ & $71/20$\\
+3 & $3$ & $31/20$ & 8 & $3,3,2$ & $41/10$\\
+4 & $2,2$ & $2$ & 9 & $3,3,3$ & $93/20$\\
+5 & $3,2$ & $51/20$ & 11 & $3,3,3,2$ & $113/20$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Put $\rho=14/25$. The deficit $\rho r-\sum s_{\rm short}$ in the table is at most $51/100<\rho$. Thus $T\ge\rho N$. Also $T\ge(71/140)(N+1)$, by the table directly for $r\ne2,4$ and by including the first ten-query block for $r=2,4$, where $k\ge1$. Each additional long block has progress ratio $\rho>71/140$. Substitution in \eqref{eq:endpoint} proves \eqref{eq:upper} for these budgets.
+
+For $N=1$ return $x_0$. For $N=2,3$ use a single extragradient step of length $1/2$. Translate the root to zero and write $e=x_0$, $g=f(e)$, $y=e-g/2$, $h=f(y)$, $x=e-h/2$ and $u=f(x)$. For $\beta=h-g$, $\delta=u-g$, define
+\[
+ L_h=\norm{g}^2/4-\norm{\beta}^2,\qquad L_u=\norm{h}^2/4-\norm{\delta}^2 .
+\]
+Lipschitz continuity gives $L_h,L_u,\norm{x}^2-\norm{u}^2\ge0$, and $\ip{h}{y}\ge0$ by monotonicity. Expanding squares yields
+\[
+\begin{aligned}
+ A&=(\norm{x}^2-\norm{u}^2)+\ip{h}{y}+L_h/4
+       =\norm{e}^2-\norm{u}^2-3\norm{g}^2/16,\\
+ B&=3L_h+\norm{g-2\beta}^2/2=9\norm{g}^2/4-\norm{h}^2,\\
+ C&=7L_u/3+7B/12+\norm{3g-4\delta}^2/12=49\norm{g}^2/16-\norm{u}^2 .
+\end{aligned}
+\]
+Consequently $49A+3C=49D^2-52\norm{u}^2\ge0$, which implies both terms in \eqref{eq:upper} at these budgets.
+
+\paragraph{Sharpness for this schedule.}
+Identify the real plane with $\C$, set $f(x)=zx$, $x_0=1$, and take the root zero. Every inner evaluation is a polynomial multiple of $G(0)$, so $v=P(z)G(0)$ for a polynomial fixed by the block. Since $G(0)=z[(1-a)-sazx]$, substitution gives
+\[
+ T'zx'=B(z)\,Tzx+1-B(z),\qquad B(z)=1-sz+s^2z^2P(z).
+\]
+Iteration gives $Tzx_{\out}=1-\prod_j B_j(z)$. For large $N$ take $z=i\pi/T$, an admissible planar rotation times a scalar. There are only three block types, so $\log B_j(z)=-s_jz+O(|z|^2)$ uniformly near zero. Since $T=\rho N+O(1)$ and there are $O(N)$ factors, their product tends to $-1$. Together with \eqref{eq:upper} this gives $\lim_{N\to\infty}N^2\sup\norm{f(x_{\out})}^2/D^2=4/\rho^2=625/49$, proving Theorem~\ref{thm:upper}.
+
+\paragraph{The line.}
+For $d=1$ and $N\ge2$, query $x_0$ and stop at a zero. Otherwise put $s_0=|f(x_0)|$, $k=\lfloor(N-1)/2\rfloor$, and query $x_0-\operatorname{sign}(f(x_0))2^ks_0$. If the sign persists, monotonicity puts every zero farther than $2^ks_0$ from $x_0$, so return $x_0$. A zero reply solves the problem. Opposite signs bracket a zero. Use $N-2$ bisections and return the final midpoint. In the latter case the residual is at most $2^ks_0/2^{N-1}$ by Lipschitz continuity. Since $s_0\le D$ and $2k\le N-1$, both cases give $|f(x_{\out})|\le2^{-k}D$.
+
+\section{Extremal polynomials on the right half-disk}\label{sec:conformal}
+
+For an affine oracle, a degree-$N$ polynomial $p$ with $p(0)=1$ can act on the initial error. Its residual has the extra factor $z$, so the relevant polynomial is $q=zp$, of degree $m=N+1$. Its zero lies on the straight edge of $K$. The exterior map gives the growth of $q$ on one side of that edge, while $\|q\|_K$ controls it on the other. Centering these two growth rates will produce the factor $1/2$ in the boundary derivative estimate.
+
+The minimization defining $M_m$ is attained. Evaluations at $m+1$ distinct real points in $K$ bound all the coefficients of a norm-bounded sequence by Vandermonde inversion. A convergent subsequence of a minimizing sequence retains both normalizations, and $M_m>0$ since $q'(0)=1$. Replacing $q(z)$ by $(q(z)+\overline{q(\bar z)})/2$ preserves the normalizations and cannot increase the norm. We may therefore take a real minimizer.
+
+\subsection{The exterior chart and a finite-degree inequality}
+The exterior chart for the half-disk is the semicircle case of the circular-sector construction of Coleman and Smith \citep{coleman1987faber}. Set $t=(z-i)/(z+i)$, $w=(it)^{2/3}$ and $u=e^{i\pi/3}$, choosing $0<\arg(it)<3\pi/2$ in the exterior. The diameter maps under $t$ to the negative real ray and the semicircle to the negative imaginary ray. The image of $z=1/2$ lies between them in the third quadrant. Thus the exterior is the complementary sector, and $w$ maps it bijectively to the upper half-plane. The map
+\begin{equation}\label{eq:phi}
+ \Phi(z)=\frac{w-\bar u}{w-u}
+\end{equation}
+takes the exterior of $K$ onto the exterior of the unit disk. It has a simple pole at infinity, where $w=u$, and extends bijectively to the boundary, with $w=0,\infty$ at the corners.
+
+At zero, $w(0)=-1$ and $|w'(0)|=4/3$. The boundary modulus of $\Phi$ is one and its log modulus increases in the outward direction, the negative real direction. Hence for the local logarithm $h=\log(\Phi/\Phi(0))$ with $h(0)=0$ we have $h'(0)=-\alpha$, where
+\begin{equation}\label{eq:alpha}
+ \alpha=|(\log\Phi)'(0)|=|\Phi'(0)|
+       =\frac{(4/3)|u-\bar u|}{|-1-u|^2}=\frac{4}{3\sqrt3},\qquad
+ \sigma=\frac{\alpha}{2}.
+\end{equation}
+For $|z|\le1/4$ the local continuation is
+\[
+ w=-\exp\!\left(\tfrac23\{\log(1+iz)-\log(1-iz)\}\right).
+\]
+The logarithmic series bounds the exponent in modulus by $4/9$. Thus $|w+1|\le e^{4/9}-1\le4/5$, and each of $(w+1)/(-1-u)$ and $(w+1)/(-1-\bar u)$ has modulus less than $1/2$. Expressing $h$ as the difference of the corresponding logarithms of one plus these quantities gives $|h|\le2$ there. Cauchy's coefficient estimate yields
+\begin{equation}\label{eq:local}
+ |h(z)+\alpha z|\le 2\sum_{j\ge2}(4|z|)^j\le64|z|^2,\qquad |z|\le1/8 .
+\end{equation}
+
+Let $q(0)=0$, $\deg q\le m$ and $M=\|q\|_K>0$. The maximum principle for $q/\Phi^m$, regular at infinity, gives $|q|\le M|\Phi|^m$ in the exterior. Define the entire function
+\[
+ H(\zeta)=e^{i\sigma\zeta}\,q(i\zeta/m)/M .
+\]
+It satisfies $|H|\le1$ on $[-m,m]$. On the exterior side near zero the growth exponent for $q(i\zeta/m)$ is at most $\alpha\operatorname{Im}\zeta+64|\zeta|^2/m$ by \eqref{eq:local}. On the interior side use $|q|\le M$. Centering with the exponential, and using the zero of $q$ when differentiating, gives
+\begin{equation}\label{eq:growth}
+ |H(\zeta)|\le e^{\sigma|\operatorname{Im}\zeta|+64|\zeta|^2/m}
+ \quad (|\zeta|\le m/8),\qquad
+ |H'(0)|=\frac{|q'(0)|}{mM}.
+\end{equation}
+
+For $b>0$ write $t_j=(j+1/2)\pi/b$, $j\in\mathbb Z$. On the square $|\operatorname{Re}\zeta|,|\operatorname{Im}\zeta|\le R$, $R=k\pi/b$, integrate $H(\zeta)/(\zeta^2\cos(b\zeta))$ along the boundary. The residue at zero is $H'(0)$ and the remaining residues have moduli $|H(t_j)|/(bt_j^2)$. Their weights satisfy $\sum_{j\in\mathbb Z}(bt_j^2)^{-1}=b$. Indeed, using $\sin(b\zeta)$ in place of $H$ gives residues $b$ at zero and $-1/(bt_j^2)$ at the other poles. The boundary integral tends to zero as $k\to\infty$ since $\tan(b\zeta)$ stays uniformly bounded on these squares. The same contours show that any entire $U$ satisfying $|U(x+iy)|\le e^{b|y|}$ has $|U'(0)|\le b$. In this case $|U(t_j)|\le1$ and $U/\cos(b\,\cdot)$ stays bounded on the contours.
+
+Use $b=\sigma$ and $k=\lfloor \sigma\sqrt m/(16\pi)\rfloor$. If $k\ge1$, then $\sqrt m/32\le R\le\sqrt m/16$. The square is inside $|\zeta|\le m/8$, and the quadratic error in \eqref{eq:growth} is at most $1/2$. On the vertical sides $|\cos(b\zeta)|=\cosh(b\operatorname{Im}\zeta)$, and on the horizontal sides it is at least $\sinh(bR)$. Since $bR\ge\pi$, we have $|H/\cos(b\,\cdot)|\le6$ on the boundary. The normalized contour integral has modulus at most $8R\cdot6/(2\pi R^2)<8/R$. All enclosed $t_j$ belong to $[-m,m]$. Summing the residue bounds gives
+\begin{equation}\label{eq:deriv}
+ \frac{|q'(0)|}{mM}\le \sigma+\frac{256}{\sqrt m}.
+\end{equation}
+If $k=0$, then $\sqrt m<16\pi/\sigma<256$, and it suffices to show $|q'(0)|\le mM$. The trigonometric polynomial $U(\zeta)=q(i\sin\zeta)/M$ has degree at most $m$ and modulus at most one on the real line. With $w=e^{i\zeta}$, multiplying its Laurent polynomial by $w^m$ and applying the disk maximum principle gives $|U(x+iy)|\le e^{m|y|}$ for $y\ge0$. Reversing the Laurent polynomial does the same for $y\le0$. The preceding entire-function estimate with $b=m$ proves the claim. Thus \eqref{eq:deriv} holds for every $m$ and
+\begin{equation}\label{eq:effective}
+ M_m\ge(\sigma m+256\sqrt m)^{-1}>B_m^{-1},\qquad
+ \liminf_{m\to\infty}mM_m\ge1/\sigma .
+\end{equation}
+The strict inequality follows from $\sigma m=\sqrt{4m^2/27}$ being irrational.
+
+\subsection{An upper bound uniform over nonnormal matrices}
+A polynomial small on $K$ controls a normal matrix with spectrum in $K$. For a general accretive contraction $A$, we first construct a polynomial known to contract $A$, then approximate a high power of that polynomial on a fixed neighborhood of $K$. This neighborhood is what permits a dimension-independent resolvent estimate.
+
+Complexify $A$. Its numerical range belongs to $K$ because $(A+A^*)/2\succeq0$ and $\|A\|\le1$. Set $c=1/2$ and $h_0(z)=1-cz+c^2z^2$. For $y=x-cAx$ and $x'=x-cAy=h_0(A)x$, expansion gives
+\[
+ \norm{x}^2-\norm{x'}^2
+ =2c\operatorname{Re}\ip{Ay}{y}
+   +c^2(\norm{Ax}^2-\norm{Ay-Ax}^2)
+ \ \ge\ c^2(1-c^2)\norm{Ax}^2 .
+\]
+Thus $\|h_0(A)\|\le1$ and, by the scalar case, $|h_0(z)|<1$ for $z\in K\setminus\{0\}$.
+
+Fix $0<v<\alpha$, set $k=\lfloor vm/c\rfloor$, and write $\Psi=\Phi^{-1}$. For $r>1$ let $\Gamma_r=\Psi(\{|w|=r\})$ and let $K_r$ be the closed region it encloses. We claim that some fixed $r>1$ has $M(r)=\max_{\Gamma_r}|h_0|>1$ and
+\begin{equation}\label{eq:collar}
+ (v/c)\log M(r)<\log r .
+\end{equation}
+At $r=1$ the unique maximizer is zero. Near this point $\Psi$ extends analytically across the circle, with nonzero derivative. Motion radially outward in $\log r$ moves $z$ outward at speed $1/\alpha$ at zero, so the radial derivative of $\log|h_0|$ there is $c/\alpha>0$. Choose $\varepsilon>0$ with $(v/c)(c/\alpha+\varepsilon)<1$. Continuity bounds this derivative by $c/\alpha+\varepsilon$ on a small arc and a thin collar around it. Integration from the boundary values $\log|h_0|\le0$ gives \eqref{eq:collar} on that arc. On the complementary compact arc, continuity of $\Psi$ up to the corners keeps $|h_0|$ strictly below one for $r$ sufficiently close to one. The positive derivative at zero ensures $M(r)>1$.
+
+Expand the Faber kernel at infinity,
+\[
+ \frac{\Psi'(w)}{\Psi(w)-z}=\sum_{j\ge0}P_j(z)w^{-j-1}.
+\]
+Expansion of the reciprocal denominator using $\Psi(w)=\gamma_1w+\gamma_0+O(w^{-1})$, $\gamma_1\ne0$, gives $\deg P_j\le j$. Choose $1<r_0<r_1<r$ sufficiently close to one that $(v/c)\log M(r)+\log(r_1/r)<0$. For $z\in K_{r_0}$ the kernel is analytic for $|w|>r_0$, and the coefficient integral on $|w|=r_1$ gives $|P_j(z)|\le C r_1^j$ uniformly. Let $a_j$ denote the coefficient of $w^j$ in the Laurent expansion of $h_0(\Psi(w))^k$. For $j\ge0$, $|a_j|\le M(r)^k r^{-j}$, and $a_j=0$ for $j>2k$. In Cauchy's formula for $h_0^k$ on $\Gamma_r$, substitute $\zeta=\Psi(w)$ and extract the coefficient of $w^{-1}$. This gives $h_0^k=\sum_{j=0}^{2k}a_jP_j$ on $K_{r_0}$. Its degree-$m$ truncation $p_m=\sum_{j=0}^m a_jP_j$ satisfies
+\begin{equation}\label{eq:faber}
+ \sup_{K_{r_0}}|p_m-h_0^k|
+ \le C M(r)^k\,\frac{(r_1/r)^{m+1}}{1-r_1/r}
+ \le C'e^{-\eta m}
+\end{equation}
+for some $\eta>0$. The exterior maps $z\mapsto\overline{\Phi(\bar z)}$ and $\Phi$ differ by a rotation since both fix infinity. Thus $K_{r_0}$ is conjugation invariant, and averaging $p_m$ with $\overline{p_m(\bar z)}$ gives real coefficients with the same estimate.
+
+Fix $1<r_2<r_0$. For $\zeta\in\Gamma_{r_2}$ and $\|x\|=1$, the numerical range bound gives $|\ip{(\zeta I-A)x}{x}|\ge\dist(\zeta,K)$, hence $\|(\zeta I-A)^{-1}\|\le1/\dist(\zeta,K)$. The matrix Cauchy formula follows by expanding the resolvent on a large circle and deforming it to $\Gamma_{r_2}$ past no eigenvalues. Applying it to \eqref{eq:faber} bounds $\|p_m(A)-h_0(A)^k\|$ by $C''e^{-\eta m}$ uniformly over all dimensions. On a fixed small circle about zero inside $K_{r_0}$, Cauchy's formula also gives
+\[
+ p_m(0)=1+O(e^{-\eta m}),\qquad p'_m(0)=-ck+O(e^{-\eta m}).
+\]
+Consequently $q_m=(p_m-p_m(0))/p'_m(0)$ is admissible for large $m$ and satisfies
+\[
+ \sup_A\|q_m(A)\|\le \frac{2+o(1)}{vm}.
+\]
+The numerator comes from $\|h_0(A)^k\|\le1$ and $p_m(0)=1+o(1)$. For rational coefficients, approximate the coefficients of the real $p_m$ by rationals with total polynomial error at most $e^{-\eta m}$ on the fixed compact collar. Subtraction at zero and division by the nonzero derivative preserve rationality. First letting $m\to\infty$ and then $v\uparrow\alpha$ matches \eqref{eq:effective}, including the uniform matrix upper bound. The squared constant is $4/\alpha^2=27/4$.
+
+\subsection{The exact cubic}
+Write $q(z)=z-Az^2+Bz^3$ with real coefficients and $M=\|q\|_K$. Evaluation at $i$ gives $A^2+(1-B)^2\le M^2$, and evaluation at $1$ gives $2-A-(1-B)\le M$. Cauchy--Schwarz then gives $2\le(1+\sqrt2)M$. Take $A=2-\sqrt2$ and $B=\sqrt2-1$. On the semicircle put $t=\cos\theta\in[0,1]$. There
+\[
+ |q(e^{i\theta})|^2=A^2+(1-B)^2-2A(1+B)t+4Bt^2 .
+\]
+This is convex in $t$ and both endpoint values are $12-8\sqrt2$. On the diameter put $u=(\operatorname{Im}z)^2\in[0,1]$. The squared modulus is $u+(A^2-2B)u^2+B^2u^3$. Since $A^2-2B<0$, its derivative is at least $1+2(A^2-2B)=17-12\sqrt2>0$. The maximum principle therefore gives $M_3^2=12-8\sqrt2$.
+
+\section{From spectral extremals to resisting oracles}\label{sec:resist}
+
+A spectrum selected after the algorithm chooses its polynomial would reverse the order of play. We first select a single weighted spectrum on which every admissible polynomial incurs the extremal residual. We then hide its orientation one query at a time. Both steps are needed because the deterministic oracle model permits a first query away from the anchor and later queries outside every observed span.
+
+\begin{lemma}[Finite hard measure]\label{lem:measure}
+For each $N\ge1$ there are at most $N+1$ nonzero points $z_j\in K$ with positive weights $\omega_j$ summing to one such that
+\begin{equation}\label{eq:measure}
+ \min_{c_2,\ldots,c_{N+1}\in\R}
+ \ \sum_j\omega_j\left|z_j+\sum_{\ell=2}^{N+1}c_\ell z_j^\ell\right|^2=M_{N+1}^2 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+At the active points $|q_*(z)|=M_{N+1}$ of a real minimizer take the vectors
+\[
+ v(z)=\big(2\operatorname{Re}(\overline{q_*(z)}z^\ell)\big)_{\ell=2}^{N+1}
+ \in\R^N .
+\]
+Their convex hull is compact. In fact any convex combination of more than $N+1$ points can be shortened by moving its weights along an affine dependence until one first vanishes. The hull is thus the continuous image of a compact product of the active set and a simplex. If it missed zero, the negative of its nearest point to zero would have strictly negative inner product with all $v(z)$, uniformly on the active set. By continuity the same holds on a neighborhood of that set. On the compact complement there is uniform slack in $|q_*|^2\le M_{N+1}^2$. The quadratic remainder under a coefficient perturbation is uniformly bounded by a constant times the squared step length. A sufficiently short step in the separating direction therefore decreases the supremum, a contradiction.
+
+Choose at most $N+1$ active points with weighted gradient sum zero and discard zero weights. Their residuals have positive modulus, so all nodes are nonzero. The weighted quadratic in \eqref{eq:measure} is convex, has zero gradient at $q_*$, and there equals $M_{N+1}^2$.
+\end{proof}
+
+Realify multiplication by $z_j=a_j+ib_j$ as the block $A_j$ and set
+\[
+ A_j=\begin{pmatrix}a_j&-b_j\\ b_j&a_j\end{pmatrix},\quad
+ A=\bigoplus_j A_j,\quad e_*=\bigoplus_j(\sqrt{\omega_j},0),\quad b=Ae_* .
+\]
+The symmetric part of $A_j$ is $a_jI\succeq0$ and $A_j^\top A_j=|z_j|^2I\preceq I$. Thus $Ax-b$ is a real normal monotone contraction with root $e_*$ at distance one from the anchor zero. Let $\Kry_0=\{0\}$ and $\Kry_i=\Span\{b,Ab,\ldots,A^{i-1}b\}$. For $x\in\Kry_N$, $b-Ax=q(A)e_*$ for an admissible $q$ in \eqref{eq:measure}, and every such $q$ occurs. Hence the squared residual is at least $M_{N+1}^2$ throughout $\Kry_N$.
+
+\begin{lemma}[Arbitrary deterministic queries]\label{lem:resist}
+Let an affine instance $x\mapsto Ax-b$ in $\R^p$ have a residual lower bound on $\Kry_N$ from anchor zero. Against any deterministic $N$-query algorithm in $\R^{p+N+1}$, an isometric embedding of the instance enforces the same bound. Its linear part is orthogonally equivalent to $A\oplus0$.
+\end{lemma}
+\begin{proof}
+After $i-1$ replies maintain an isometry $U$ on $\Kry_{i-1}$. On receiving $y_i$, project it onto $U\Kry_{i-1}$ and call its inverse image $h_i$. Extend $U$ to $\Kry_i$ by choosing new image directions perpendicular to both $U\Kry_{i-1}$ and $y_1,\ldots,y_i$. There is room since these queries exclude at most $i$ further directions. Reply $U(Ah_i-b)$, which is defined because $A\Kry_{i-1}\subseteq\Kry_i$ and $b\in\Kry_i$. When the output $y$ is fixed, complete $U$ on $\R^p$ with the remaining image perpendicular also to $y$ and every query. The extra $N+1$ dimensions suffice, including for a rule that stops early.
+
+In the completed embedding, $U^\top y_i=h_i$ for each $i$, and $U^\top y\in\Kry_N$. The single fixed oracle $x\mapsto U(AU^\top x-b)$ therefore reproduces the entire transcript, so determinism forces the same output. Its residual norm there is the norm at $U^\top y$ in the original instance. Completing the image to an orthonormal basis gives the asserted direct sum.
+\end{proof}
+
+In the hard measure construction $A$ is invertible, so $Ue_*$ is the nearest zero to the anchor. Rescaling $e_*$ and $b$ together handles any prescribed positive initial distance. Multiplication of the oracle by $L$ restores the original units.
+
+\paragraph{Polynomial implementation.}
+Conversely, let $q(z)=zp(z)$ with $p(0)=1$ and $\deg p\le N$. Write $p(z)=1+zh(z)$. The point $x=x_0+h(A)f(x_0)$ has displacement from $x_\star$ equal to $p(A)(x_0-x_\star)$ and residual $q(A)(x_0-x_\star)$. Query $f(x_0)$ once. Each multiplication $Av=f(x_0+v)-f(x_0)$ costs one further call, and Horner evaluation needs at most $\deg h\le N-1$ such products. If $p=1$, return the anchor. This construction uses only common scalar linear combinations of previously seen replies.
+
+For normal $A$ the spectral theorem bounds $\|q(A)\|$ by $\|q\|_K$. Lemmas~\ref{lem:measure} and~\ref{lem:resist} give the reverse minimax inequality at every $N$. For general affine operators, the uniform nonnormal estimate of Section~\ref{sec:conformal} gives the matching asymptotic upper bound, and the normal subclass gives the lower bound. In the matrix--vector model of Chen et al.\ \citep[Theorem~1.7]{chen2026new}, normalizing by the right-hand side leads to filters with $p(0)=1$. Here $b=Ae_*$ with $\|e_*\|=1$, so residual normalization gives $zp(z)$ and fixes its derivative at the origin. The finite lower bound $d_N^{-2}$ in Theorem~\ref{thm:aff} follows from the skew-symmetric instance in Section~\ref{sec:split}.
+
+\paragraph{Rational lower witnesses.}
+The union of the support in \eqref{eq:measure} with its conjugate has at least $m=N+1$ distinct nonzero points. Otherwise the real polynomial $\prod_\xi(1-z/\xi)$ over that union has degree at most $m-1$ and multiplying by $z$ annihilates the support, contradicting $M_m>0$. The real Gram matrix of $z,\ldots,z^m$ is positive definite. Indeed a real null polynomial in their span would vanish at the $m$ points and at zero. Ordering the free coefficients first, the weighted least-squares minimum is its last Schur complement. It varies continuously under small perturbations of the nodes and positive amplitudes (with normalization by total mass). Approximate the nodes from inside $K$ by complex rationals and the amplitudes by positive rationals. The strict margin $M_m^2>B_m^{-2}$ in \eqref{eq:effective} gives a rational canonical instance with residual bound at least $B_m^{-2}$. Embeddings adapted to an algorithm can have real entries.
+
+For shorter horizons take integer triples $(a_j,b_j,r_j)$, with nodes $z_j=\xi_j/4096$, $\xi_j=a_j+ib_j$, and initial error coordinates $(r_j,0)$. Set $W=\sum_jr_j^2$. Order the powers as $(s_1,\ldots,s_m)=(2,3,\ldots,m,1)$ and form the integer Gram matrix
+\[
+ G_{kl}=\sum_jr_j^2\operatorname{Re}(\overline{\xi_j^{s_k}}\xi_j^{s_l}).
+\]
+Whenever the leading $(m-1)\times(m-1)$ free-coefficient block $G_{1:m-1,\,1:m-1}$ is nonsingular (as holds when the support nodes and their conjugates contain at least $m$ distinct nonzero points, and as is verified by positive Bareiss pivots for all $30$ deposited witnesses), the exact minimum squared residual ratio on $\Kry_N$ is
+\begin{equation}\label{eq:bareiss}
+ \frac{\det G}{4096^2\,W\,\det G_{1:m-1,\,1:m-1}} .
+\end{equation}
+Indeed the free coefficients absorb the higher powers of $4096$, leaving one factor $4096^{-2}$ in the squared objective. Minimizing the first $m-1$ coordinates gives the displayed Schur complement divided by $4096^2W$ (for degenerate inputs with singular $G_{1:m-1,\,1:m-1}$, the minimum is given directly by the squared distance from the linear-term column to the span of the free columns). Fraction-free Bareiss elimination computes the two consecutive leading minors exactly. The companion provides rational witnesses for every $1\le N\le30$. Appendix~\ref{app:finite} lists the triples used for Table~\ref{tab:finite}.
+
+\section{What the primal--dual split reveals}\label{sec:split}
+
+For a normalized convex--concave quadratic, the signed joint oracle is $f(x)=JH(x-x_\star)$, where $J=\diag(I,-I)$ and $H=H^\top$ with $\|H\|\le1$. When $J$ is supplied, each joint reply also gives $Jf(x)=H(x-x_\star)$ at the same cost and with the same residual norm. Thus the polynomial problem for an upper bound is now on $[-1,1]$.
+
+\paragraph{The Chebyshev upper bound.}
+Let $d=d_N$. The recurrence $T_0=1$, $T_1=t$, $T_{j+1}=2tT_j-T_{j-1}$ gives $T_j(\cos\theta)=\cos(j\theta)$. Hence $\|T_d\|_{[-1,1]}=1$ and, since $d$ is odd, $T'_d(0)=(-1)^{(d-1)/2}d$. The polynomial
+\[
+ p(t)=\frac{T_d(t)}{tT'_d(0)}
+\]
+is even, has constant coefficient one and degree $d-1\le N$. The implementation of Section~\ref{sec:resist} applied to $Jf$ gives $\|Hp(H)\|\le1/d$ by the symmetric spectral theorem. Every query displacement and the output are combinations of sign-flipped replies, hence belong to the separate coordinate spans. Singular $H$ is allowed.
+
+\paragraph{A finite rational cycle.}
+Let $P$ shift the $2d$ standard basis vectors by one cyclically, set $C=(P+P^\top)/2$ and $b=e_0$. With $D_0=(P-P^\top)/2$ one has $I-C^\top C=D_0^\top D_0$. Define $r_{2j}=0$ and $r_{2j+1}=(-1)^j$ for $0\le j<d$, using indices modulo $2d$. Since $d$ is odd, the two neighbors of vertex zero both contribute $1/2$, and all other contributions cancel, so $Cr=b$. Also $Cx=0$ implies $x_{j+2}=-x_j$, which after $d$ steps forces $x_j=0$.
+
+The Chebyshev recurrence gives $T_j(C)=(P^j+P^{-j})/2$, and in particular $T_d(C)=P^d$. The vector $p(C)b=P^d r/T'_d(0)$ has squared norm $\|r\|^2/d^2$. For $1\le j\le N$,
+\[
+ \ip{P^d r}{C^j b}=\ip{P^d b}{C^{j-1}b}=0 .
+\]
+A walk of length at most $N-1<d$ cannot reach the opposite vertex from zero. Since $p(0)=1$, this vector lies in $b+\Span\{Cb,\ldots,C^N b\}$ and is perpendicular to the indicated span. It is therefore the least-norm residual for an output in $\Kry_N(C,b)$.
+
+Take the biaffine loss $\mathcal L(u,v)=u^\top C v-b^\top(u+v)$, with saddle $(r,r)$. The unsigned gradient components are $Cv-b$ and $Cu-b$. If both query components are in $\Kry_i$, these replies are in $\Kry_{i+1}$. For arbitrary queries use two partial isometries $U,V$ as in Lemma~\ref{lem:resist}, one for each coordinate space, and extend them on the same abstract flag before replying. If the projected query components have preimages $h_u,h_v$, the unsigned replies are $U(Ch_v-b)$ and $V(Ch_u-b)$. The completed loss $\mathcal L(U^\top u,V^\top v)$ reproduces the transcript. Each squared component residual is at least $\|r\|^2/d^2$, and the squared initial distance is $2\|r\|^2$. Each coordinate space needs at most $2d+N+1$ dimensions. The signed linear part is skew-symmetric, including after embedding, so the example also gives $M_{N+1}^2\ge d_N^{-2}$ in Theorem~\ref{thm:aff}. This recovers the biaffine bound of Yoon and Ryu \citep[Theorems~3--4]{yoon2021accelerated} by a rational cycle.
+
+\paragraph{Common scalar coefficients.}
+A real block for $a+ib\in K$ from Lemma~\ref{lem:measure} is exactly the signed gradient matrix of $a(u^2-v^2)/2-buv$. Translate each such loss to its designated root and put all primal variables first. The resulting quadratic saddle has the known coordinate split and the same normal hard instance. Under the orthogonal embedding of Lemma~\ref{lem:resist} it still admits a saddle representation in the transported coordinate subspaces. This gives the forward-oracle lower bound even when such a split exists but its orientation is unknown. The common-span condition keeps the $i$th query displacement in $\Kry_{i-1}$ and the output in $\Kry_N$, by induction, even when all coefficients are chosen adaptively. Thus \eqref{eq:measure} gives the $M_{N+1}^2$ lower bound for $\Asim$ on normal quadratic saddles. The real polynomial implementation gives equality. For unrestricted joint queries and for separate spans the cycle and Chebyshev bounds agree at $d_N^{-2}$. This completes Theorem~\ref{thm:split}.
+
+\paragraph{Charging partial derivatives.}
+If one call returns one adaptively selected partial gradient, a full joint query simulates it by discarding one component, while two partial calls at the same point give a joint reply. With $N$ charged partials the quadratic value is therefore between $d_N^{-2}$ and $d_{\lfloor N/2\rfloor}^{-2}$, with $d_0=1$. The exact value under this convention remains open.
+
+If a round returns the two partials at two points chosen before either reply, the exact value per $N$ rounds is again $d_N^{-2}$. For the lower bound, extend each isometry in the biaffine construction perpendicular to the components of \emph{both} proposed points before answering. At most $2N+1$ extra dimensions per coordinate space enforce all the orthogonalities, including the output. Both replies then use only the next space of the same flag. Taking both points equal implements the Chebyshev upper bound. Choosing the second point after observing the first reply belongs to the adaptive partial-call model.
+
+\section{Short horizons and nonlinear instances}\label{sec:nonlinear}
+
+\begin{proposition}[Finite-horizon refinement]\label{prop:finite}
+There is a rational deterministic forward method such that, for every $N\ge1$,
+\begin{equation}\label{eq:refinement}
+ \norm{F(x_{\out})}^2\le L^2 D^2
+    \min\!\left\{\frac{625}{49N^2},\,\frac{14}{(N+1)^2}\right\}.
+\end{equation}
+Its asymptotic worst-case constant is $625/49$.
+\end{proposition}
+
+\begin{table}[htbp]\centering
+\caption{Bounds on $V_N$ per forward query. The outer columns are rigorous. Finite decimals there denote exact rationals, with the spectral witnesses rounded \emph{down}. The middle column is the floating-point pairwise SDP optimum evaluated on the deposited step matrices of Appendix~\ref{app:finite}.}\label{tab:finite}
+\small
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$N$ & Lower bound & Pairwise SDP & Upper bound\\
+\midrule
+1  & $1$                 & $1.000000$ & $1$\\
+2  & $12-8\sqrt2$        & $0.750000$ & $3/4$ ($0.7502$ with rational steps)\\
+3  & $0.360568$          & $0.606822$ & $0.6071$\\
+4  & $0.201190$          & $0.470320$ & $0.4706$\\
+5  & $0.143499$          & $0.348559$ & $0.3488$\\
+6  & $0.116103$          & $0.252625$ & $0.2529$\\
+7  & $0.091331$          & $0.190844$ & $0.1911$\\
+8  & $0.072680$          & $0.149408$ & $0.1497$\\
+10 & $0.048907$          & $0.100560$ & $0.1008$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+At $N=1$ use $x_0$. At $N=2,\ldots,8,10$ use the rational methods in Table~\ref{tab:finite}. Here are the exact certificates. In units $L=1$ and with the root translated to zero, form the points
+\[
+ x_i=x_0-\sum_{j<i}H_{ij}g_j,\qquad g_i=f(x_i),\qquad 0\le i\le N .
+\]
+Query through $i=N-1$ and return $x_N$. Append the root pair $(0,0)$ as index $N+1$, and use the basis $x_0,g_0,\ldots,g_N$ of formal vector symbols. For each $i>j$, subtract the prescribed nonnegative multiples of the monotonicity and Lipschitz forms in \eqref{eq:sos} from $t\|x_0\|^2-\|g_N\|^2$, where $t$ is the rational upper entry. Appendix~\ref{app:finite} specifies all coefficients and multipliers and gives the minimum pivot for each remainder as a positive rational lower bound. The Schur elimination following \eqref{eq:gram} gives a sum of squares in every case. These eight exact values of $t$ satisfy $N^2t\le625/49$ and $(N+1)^2t\le14$.
+
+For the other budgets use the packing in Table~\ref{tab:packing}. At $N=9$ and $11\le N\le20$, substitution gives $\min T/(N+1)=15/28$ at $N=20$, so $4(N+1)^2\le14T^2$ in all these cases. Adding a ten-query block preserves the inequality because $(28/5)/10=14/25>2/\sqrt{14}$. These bases cover every remaining budget. Equations \eqref{eq:upper} and \eqref{eq:endpoint} prove \eqref{eq:refinement}. The change affects finitely many horizons, so the sharpness argument in Section~\ref{sec:budget} applies.
+\end{proof}
+
+\paragraph{An exact two-query extragradient bound.}
+Use the short-budget notation of Section~\ref{sec:budget}, now with $s=1/\sqrt2$, $y=e-sg$ and $x=e-sh$. Write $M_{ab}=\ip{f(a)-f(b)}{a-b}$ and $L_{ab}=\|a-b\|^2-\|f(a)-f(b)\|^2$. Expanding with $s^2=1/2$ gives the identity over $\Q(\sqrt2)$
+\[
+ \tfrac34\|e\|^2-\|u\|^2
+ =\tfrac14 L_{ey}+sM_{xe}+\tfrac14 L_{xy}
+   +\tfrac32s M_{y0}+\tfrac34 L_{x0}.
+\]
+All terms are nonnegative. On multiplication by $i$ in the plane the ratio is $|1-si-s^2|^2=3/4$. This is the exact worst case for this step. For the minimax value at two queries the proved lower endpoint is $12-8\sqrt2\approx0.686292$, from the cubic extremal.
+
+\begin{proposition}[Globally nonlinear lower examples]\label{prop:nonlinear}
+For each $N$, the supremum over globally defined, nonaffine monotone contractions gives a minimax lower bound of $M_{N+1}^2$. With a supplied saddle split, nonquadratic convex--concave losses with globally $1$-Lipschitz gradient give a lower bound of $d_N^{-2}$.
+\end{proposition}
+\begin{proof}
+Fix an algorithm and $0<\varepsilon<1$. Conduct the resisting construction using the affine map scaled by $1-\varepsilon$. Scaling preserves the Krylov flag, so the final affine oracle $(1-\varepsilon)\widetilde f$ has squared residual at least $(1-\varepsilon)^2 M_{N+1}^2D^2$ at the output. Take an integer $B$ greater than the norms of the queries, the output and the chosen root. On the ambient space put
+\[
+ P_B(x)=
+ \begin{cases}0,&\|x\|\le B,\\ (1-B/\|x\|)x,&\|x\|>B,\end{cases}
+ \qquad f_\varepsilon=(1-\varepsilon)\widetilde f+\varepsilon P_B .
+\]
+The derivative of $P_B$ vanishes inside the ball. Outside, it is symmetric with eigenvalue one radially and $1-B/\|x\|$ tangentially. Integrating along each segment, split at its intersections with the sphere and use continuity at the intersections. The result is a globally monotone $1$-Lipschitz map, and the same properties pass to $f_\varepsilon$. This map is nonaffine and agrees with the scaled oracle at the queries, the output and the root. It therefore gives the same transcript and residual. Letting $\varepsilon\downarrow0$ at fixed $N$ proves the bound on the supremum.
+
+For saddles, run the scaled biaffine adversary and add $\varepsilon(\|u\|-B)_+^2/2$ to its loss, where $t_+=\max(t,0)$. The added primal gradient is $\varepsilon P_B(u)$, giving a nonquadratic convex--concave loss with globally $1$-Lipschitz gradient and the same transcript. The cycle argument gives the second bound.
+\end{proof}
+
+\paragraph{A hinge and a plateau.}
+A two-dimensional family can change slopes \emph{during} the queries. For $0\le c\le1$, $t\in\R$ and $d=1-c^2$, let
+\[
+ f_{c,t}(u,v)=(-cv,\ cu+d[(v-t)_+-(-t)_+]).
+\]
+It has root zero and is the saddle operator of $-cuv-d[(v-t)_+^2/2-(-t)_+v]$. Its two Jacobians are $A_j=\left(\begin{smallmatrix}0&-c\\c&j\end{smallmatrix}\right)$ for $j=0,d$. Their symmetric parts are positive semidefinite. The first diagonal entry of $I-A_j^\top A_j$ is $1-c^2$, and its determinant is $(1-c^2)^2-j^2\ge0$. For $c<1$ this proves positive semidefiniteness, and for $c=1$ the matrix is zero. Integration across the hinge gives global monotonicity and the unit Lipschitz bound.
+
+For a scalar separation, consider the two-query implementation
+\[
+ g=f(x_0),\qquad h=f(x_0+g),\qquad x=x_0-g+(\sqrt2-1)h .
+\]
+On affine maps its residual polynomial is the optimal cubic of Section~\ref{sec:conformal}. Set $a=17/20$, $x_0=1$, $x_\star=0$, and let $f(t)$ equal $t$ for $t\le a$, $a$ on $[a,1]$, and $t-1+a$ for $t\ge1$. Its slopes are zero and one. Its primitive is convex with Lipschitz gradient, and a dummy dual coordinate gives a saddle loss. Now $g=a$, $h=2a$, and $x=1-(3-2\sqrt2)a\in[a,1]$. The lower membership inequality reduces to $48\le34\sqrt2$. Consequently
+\[
+ |f(x)|^2=289/400>12-8\sqrt2 .
+\]
+This is a strict nonlinear penalty for this specific two-query Horner realization relative to its sharp normal-affine worst-case bound $12-8\sqrt2$. A different placement of the second query remains available to an adaptive algorithm, so the example neither raises the general two-query minimax lower bound above $12-8\sqrt2$ nor determines a finite-horizon nonnormal value for this polynomial.
+
+\paragraph{Pairwise data can fail to extend.}
+Assign outputs $(-1,0),(1,0),(0,-1)$ to the three inputs $(-1,0),(1,0),(0,1)$, respectively. Each pair preserves distance. The first pair has positive monotonicity product, and both other pairs have product zero. A $1$-Lipschitz extension at the origin must belong to two closed unit disks centered at $(-1,0)$ and $(1,0)$. They intersect only at zero. That forced value has monotonicity product $-1$ with the third observation. Thus even extension by one point can fail. A dual certificate from the pairwise performance estimation problem (PEP) is valid for global operators, whereas a primal feasible solution needs a global realization to yield a lower example. In the fixed-point setting the sharp witness of Park and Ryu is itself affine \citep[Section~4.2, Lemmas~4.3--4.5]{park2022exact}.
+
+\subsection{Numerical comparisons}\label{sec:numerics}
+The middle column of Table~\ref{tab:finite} maximizes the terminal squared norm over positive semidefinite Gram matrices with initial squared distance at most one and all pairwise constraints among queries, terminal point and root, evaluated on the deposited step matrices of Appendix~\ref{app:finite}. Those matrices were obtained by rounding designs from a nonconvex outer search over the entries of $H$ and then constructing exact rational dual certificates separately. At $N=3$, for example, the exact upper bound is $0.6071$ compared with the FEG guarantee of $1$ at a completed endpoint for the same budget.
+
+\begin{table}[htbp]\centering
+\caption{Sampled spectral diagnostics at $N=100$. Entries give $100^2\|f(x_{\out})\|^2$ for $D=1$. Block methods use their last completed endpoint. The recurrences and step sizes are in Appendix~\ref{app:samples}.}\label{tab:diagnostic}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Method & Sampled half-disk maximum\\
+\midrule
+FEG and Dual-FEG & $16.0000$\\
+Anchored Popov variant & $13.0828$\\
+Anchored optimistic gradient & $13.0687$\\
+Three-gradient memory variant & $13.2066$\\
+Anchored golden-ratio variant & $60.6351$\\
+Anti-transposed optimistic-gradient increments & $13.0687$\\
+Untuned three-call explicit stages & $9.49\times10^6$\\
+Untuned four-call explicit stages & $2.38\times10^{19}$\\
+Certified mixed block schedule & $12.1270$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:diagnostic} samples $z=it$ and $z=e^{i\pi t/2}$ at $2501$ equally spaced values of $t\in[0,1]$. Conjugation gives the other half of the boundary. On the hinge family the certified schedule attained a sampled value of $11.8932$ at the same budget, using $21$ values of $c\in[0,1]$, $15$ of $t\in[-1,1]$, and $49$ initial angles in $[0,2\pi]$. The three-gradient memory variant gives a pairwise SDP value of $0.245536$ at $N=8$, or about $19.89$ after multiplication by $(N+1)^2$. Repeating the fitted short-horizon designs for $N=2,\ldots,8$ with fresh anchors gives sampled spectral constants between about $92$ and $149$ at budget $100$. These experiments distinguish good performance on the spectral grid, a finite nonlinear certificate, and a rule with a proved all-horizon guarantee.
+
+\section{Verification and open questions}\label{sec:verify}
+The standard-library script \path{verification/verify_pep_sos.py} uses integers and exact fractions, including polynomial reduction for identities over $\Q(\sqrt2)$. It reconstructs the symbolic potential, the local sums of squares, the eight finite-horizon certificates, and the full query-history Gram identities for packed blocks at $N=1,\ldots,30$. It checks the rational normal witnesses and cycle residuals through $N=30$, the algebraic two-query bound, the hinge, plateau and extension examples, and the arithmetic of the limiting constants. It contains no floating-point literals or \texttt{assert} statements. Isolated runs with warnings treated as errors and bytecode writing disabled (\texttt{-W error}, \texttt{-I}, \texttt{-B}) give identical output with and without \texttt{-O}.
+
+\paragraph{Four closed Lean statements.}
+The source \path{lean/LocalBlocks.lean} imports only the Lean~4 core. Each export is a Boolean equality for fixed data, with no hypotheses. Write $s=p/d$, let $h$ clear all stage coefficients and output weights, and let $\ell$ clear the multipliers.
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item The Gram identities are \texttt{ResidualBlock.gram3} and \texttt{ResidualBlock.gram10}. Each asserts \texttt{gramOK = true} for its tables. The parameters $(p,d,h,\ell)$ are $(31,20,21,100)$ at $m=3$ and $(28,5,10^6,10^6)$ at $m=10$. Each entry of the first integer matrix equals the entry of $2\ell(hd)^2Q$ computed from its tables by \eqref{eq:gram}.
+\item \texttt{ResidualBlock.pivots3} and \texttt{ResidualBlock.pivots10} assert \texttt{chainOK = true} for the respective lists of trailing integer matrices. Every upper left entry is positive. Each transition $A\mapsto A'$ satisfies $p_0 A'_{ij}=A_{00}A_{i+1,j+1}-A_{i+1,0}A_{0,j+1}$ with previous pivot $p_0$, initially one and subsequently the preceding $A_{00}$. Schur complementation identifies these pivots as leading minors of the cleared Gram matrix. The deposited chains consist of square integer matrices of sizes $3,2,1$ for $m=3$ and $10,9,\ldots,1$ for $m=10$, terminating at size~$1$; because \texttt{chainOK} is specialized to these concrete literals (with out-of-bounds list lookups defaulting to zero), a generic validator for arbitrary inputs would additionally check square dimensions and termination at size~$1$.
+\end{itemize}
+Lean proves all four by exact reduction, with no Mathlib dependency, \texttt{sorry} or \texttt{native\_decide}. The script \path{lean/check_lean.sh} exports them to the independent \texttt{nanoda} kernel. Their axiom dependencies are exactly \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. Sections~\ref{sec:blocks}--\ref{sec:split} give analytic proofs of the positive quadratic form interpretation, all-horizon Hilbert-space descent, conformal and Faber estimates, and adaptive oracle embeddings.
+
+\paragraph{The remaining constant.}
+For the unrestricted nonlinear problem the bounds are
+\[
+ \frac{27}{4}\ \le\ \liminf_{N\to\infty}N^2V_N\
+ \le\ \limsup_{N\to\infty}N^2V_N\ \le\ \frac{625}{49}.
+\]
+It remains to decide whether the limit exists and to determine its value. The affine minimax theorem exhausts lower bounds obtained solely by choosing a spectrum, a nonnormal part or a hidden orientation. A nonlinear zero-chain whose active slopes change along the transcript would need to force a loss across adaptive choices of queries. The two-query plateau isolates this issue for one fixed implementation.
+
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, posed the residual-complexity problem, directed the proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, Lean 4 formalization, and manuscript drafting.
+
+\bibliographystyle{plainurl}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Rational data for the ten-query block}\label{app:block}
+The block uses $s=28/5$. The internal points and the endpoint are $w_i=-\sum_{j<i}H_{ij}g_j$ for $1\le i\le8$ and $w_9=-s\sum_{j=0}^8 c_jg_j$. Table~\ref{tab:stages} gives the eight internal rows followed by the output weights. Tables~\ref{tab:mono} and~\ref{tab:lip} give the two multipliers for every pair in \eqref{eq:gram}. All three tables use the common denominator $10^6$. Blank positions lie outside the indicated index range.
+\begin{table}[htbp]\centering
+\caption{Stage coefficients $10^6H_{ij}$ and output coefficients $10^6c_j$.}\label{tab:stages}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l*{9}{r}@{}}\toprule
+Row & $j=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+\midrule
+$H_{1j}$ & 813614 &  &  &  &  &  &  &  &  \\
+$H_{2j}$ & 433734 & 735396 &  &  &  &  &  &  &  \\
+$H_{3j}$ & 321717 & 394297 & 862151 &  &  &  &  &  &  \\
+$H_{4j}$ & 278408 & 364180 & 426445 & 889628 &  &  &  &  &  \\
+$H_{5j}$ & 252277 & 320156 & 379915 & 418285 & 883531 &  &  &  &  \\
+$H_{6j}$ & 239718 & 287470 & 333987 & 347006 & 422455 & 890642 &  &  &  \\
+$H_{7j}$ & 222722 & 256978 & 294965 & 307421 & 359905 & 408101 & 903470 &  &  \\
+$H_{8j}$ & 205492 & 239390 & 270842 & 288534 & 333712 & 364693 & 304073 & 957387 &  \\
+\midrule
+$c_j$ & 35921 & 40971 & 45732 & 48046 & 51746 & 53447 & 62116 & 65303 & 146269 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Monotonicity multipliers $10^6\lambda_{ij}$.}\label{tab:mono}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l*{9}{r}@{}}\toprule
+Row & $j=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+\midrule
+$i=1$ & 0 &  &  &  &  &  &  &  &  \\
+$2$ & 0 & 0 &  &  &  &  &  &  &  \\
+$3$ & 0 & 2841 & 0 &  &  &  &  &  &  \\
+$4$ & 0 & 0 & 3477 & 0 &  &  &  &  &  \\
+$5$ & 3291 & 349 & 627 & 153 & 0 &  &  &  &  \\
+$6$ & 115 & 2516 & 4361 & 9943 & 0 & 0 &  &  &  \\
+$7$ & 839 & 7121 & 7508 & 15352 & 10884 & 0 & 0 &  &  \\
+$8$ & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 &  \\
+$9$ & 19269 & 30522 & 43941 & 51923 & 106291 & 157562 & 265309 & 648611 & 39144 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering
+\caption{Lipschitz multipliers $10^6\mu_{ij}$.}\label{tab:lip}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l*{9}{r}@{}}\toprule
+Row & $j=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+\midrule
+$i=1$ & 11221 &  &  &  &  &  &  &  &  \\
+$2$ & 4780 & 15332 &  &  &  &  &  &  &  \\
+$3$ & 348 & 0 & 31436 &  &  &  &  &  &  \\
+$4$ & 0 & 0 & 0 & 51745 &  &  &  &  &  \\
+$5$ & 0 & 0 & 0 & 0 & 78211 &  &  &  &  \\
+$6$ & 0 & 0 & 0 & 0 & 323 & 142656 &  &  &  \\
+$7$ & 0 & 0 & 0 & 0 & 0 & 0 & 228710 &  &  \\
+$8$ & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 &  \\
+$9$ & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 295562 & 704658 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\clearpage
+\section{Finite-horizon certificate data}\label{app:finite}
+For each $N$ read the entries of $10^5H$ in Table~\ref{tab:finiteh} left to right, continuing across lines. Successive rows of $H$ have lengths $1,\ldots,N$. Table~\ref{tab:finitemults} certifies the upper bounds in Table~\ref{tab:finite}. Table~\ref{tab:nodes} gives the nodes and amplitudes for the lower bounds from \eqref{eq:bareiss}.
+
+\noindent\begin{minipage}{\linewidth}\centering\captionsetup{type=table}
+\caption{Strictly lower triangular coefficients, in units of $10^{-5}$.}\label{tab:finiteh}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r*{10}{r}@{}}\toprule
+$N$ & \multicolumn{10}{l}{Numerators of the successive entries of $H$} \\
+\midrule
+2 & 70708 & 0 & 70708 &  &  &  &  &  &  &  \\
+\addlinespace[2pt]
+3 & 50983 & 20563 & 80986 & 9947 & 0 & 98616 &  &  &  &  \\
+\addlinespace[2pt]
+4 & 55638 & 21488 & 84255 & 27036 & 32905 & 89932 & 11264 & 0 & 37430 & 106996 \\
+\addlinespace[2pt]
+5 & 73988 & 24681 & 88737 & 21447 & 40866 & 87389 & 21079 & 36875 & 34946 & 87003 \\
+ & 20537 & 29795 & 32934 & 24801 & 91568 &  &  &  &  &  \\
+\addlinespace[2pt]
+6 & 75771 & 26655 & 92130 & 23952 & 44321 & 89204 & 21967 & 37087 & 40374 & 88282 \\
+ & 20730 & 34308 & 36425 & 33971 & 90557 & 20933 & 31238 & 31419 & 34973 & 28989 \\
+ & 85690 &  &  &  &  &  &  &  &  &  \\
+\addlinespace[2pt]
+7 & 75017 & 28093 & 92946 & 25189 & 46018 & 89270 & 22799 & 39282 & 42494 & 88673 \\
+ & 20701 & 34284 & 36439 & 40066 & 88889 & 19431 & 32245 & 33421 & 35616 & 34214 \\
+ & 89284 & 19679 & 30664 & 30102 & 29876 & 37183 & 29158 & 82539 &  &  \\
+\addlinespace[2pt]
+8 & 75110 & 28480 & 94196 & 25823 & 47556 & 91119 & 23776 & 41201 & 44056 & 89779 \\
+ & 21652 & 35761 & 38272 & 42580 & 89554 & 19233 & 32014 & 34042 & 36546 & 41044 \\
+ & 88478 & 18374 & 30951 & 32256 & 33855 & 37142 & 35078 & 87000 & 18871 & 30201 \\
+ & 30143 & 30137 & 31250 & 36104 & 28653 & 81981 &  &  &  &  \\
+\addlinespace[2pt]
+10 & 72473 & 28510 & 92405 & 24518 & 40191 & 97438 & 18139 & 34967 & 45174 & 96554 \\
+ & 18204 & 27735 & 39822 & 47865 & 95727 & 14445 & 25769 & 34669 & 42546 & 48264 \\
+ & 95301 & 12444 & 23769 & 32404 & 37996 & 45173 & 48654 & 92847 & 11663 & 21827 \\
+ & 28903 & 36827 & 42139 & 44125 & 46954 & 85819 & 11761 & 21280 & 29388 & 36233 \\
+ & 40360 & 41029 & 41937 & 34264 & 82641 & 12305 & 22010 & 29541 & 34590 & 37157 \\
+ & 35699 & 33705 & 30427 & 27008 & 87296 &  &  &  &  &  \\
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\noindent\begin{minipage}{\linewidth}\centering\captionsetup{type=table}
+\caption{Rational spectral witnesses. Each triple is $(a_j,b_j,r_j)$, with divisor $4096$ on the first two coordinates. At $N=2$ the cubic gives the sharper exact entry.}\label{tab:nodes}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r*{4}{l}@{}}\toprule
+$N$ & \multicolumn{4}{l}{Nodes and initial amplitudes} \\
+\midrule
+1 & $(0,4096,10000)$ &  &  &  \\
+\addlinespace[1pt]
+2 & $(0,4096,7654)$ & $(4096,0,6436)$ &  &  \\
+\addlinespace[1pt]
+3 & $(0,4096,284)$ & $(3221,2529,5378)$ & $(3218,2533,5734)$ & $(0,4096,6174)$ \\
+\addlinespace[1pt]
+4 & $(0,2720,6789)$ & $(0,4096,2913)$ & $(4096,0,4128)$ & $(2323,3372,5328)$ \\
+\addlinespace[1pt]
+5 & $(0,2298,8180)$ & $(0,4096,2358)$ & $(3771,1598,1782)$ & $(3769,1602,4001)$ \\
+ & $(1490,3815,299)$ & $(1487,3816,2873)$ &  &  \\
+\addlinespace[1pt]
+6 & $(0,2119,8593)$ & $(0,4096,2394)$ & $(4096,0,2792)$ & $(3149,2618,3554)$ \\
+\addlinespace[1pt]
+7 & $(0,1920,8558)$ & $(0,4096,103)$ & $(3899,1254,2261)$ & $(3897,1259,2801)$ \\
+ & $(2382,3331,3156)$ & $(0,4096,1958)$ &  &  \\
+\addlinespace[1pt]
+8 & $(0,1714,8642)$ & $(0,4096,1751)$ & $(4096,0,2315)$ & $(3466,2181,2578)$ \\
+ & $(3464,2185,1699)$ & $(1599,3770,2713)$ &  &  \\
+\addlinespace[1pt]
+10 & $(0,1405,8708)$ & $(0,3554,1785)$ & $(0,4096,1355)$ & $(4096,0,1917)$ \\
+ & $(3664,1829,457)$ & $(3662,1833,2560)$ & $(2437,3292,2295)$ & $(720,4032,1854)$ \\
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\clearpage
+\subsection*{Multipliers for the individual horizons}
+Order the points $0,\ldots,N,N+1$, where $N$ denotes the output and $N+1$ the root. For $i>j$ set $k=i(i-1)+2j$, $\lambda_{ij}=v_k/\ell_N$ and $\mu_{ij}=v_{k+1}/\ell_N$. Use $\ell_N=10^4$ for $N=3,4$ and $\ell_N=10^5$ otherwise. Each pair in Table~\ref{tab:finitemults} is an index and its numerator. Omitted indices have numerator zero. With the basis order $x_0,g_0,\ldots,g_N$, the column $b_N$ equals the floor of $10^9$ times the smallest successive pivot of the Gram remainder. In particular every pivot is at least $b_N/10^9>0$.
+\begin{table}[htbp]\centering
+\caption{Nonzero multiplier numerators for the rational upper bounds of Table~\ref{tab:finite}.}\label{tab:finitemults}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rr*{6}{r}@{}}\toprule
+$N$ & $b_N$ & \multicolumn{6}{l}{Index and numerator $(k,v_k)$} \\
+\midrule
+2 & 45417 & $(0,2)$ & $(1,11174)$ & $(2,109824)$ & $(3,1)$ & $(4,1)$ & $(5,38830)$ \\
+ &  & $(6,1)$ & $(7,13833)$ & $(8,86515)$ & $(9,3)$ & $(10,5)$ & $(11,61178)$ \\
+\addlinespace[3pt]
+3 & 96811 & $(1,2688)$ & $(5,5435)$ & $(6,2446)$ & $(8,9484)$ & $(11,6948)$ & $(16,11267)$ \\
+ &  & $(18,1800)$ & $(19,5772)$ &  &  &  &  \\
+\addlinespace[3pt]
+4 & 5475 & $(1,2400)$ & $(3,1)$ & $(5,2675)$ & $(11,8158)$ & $(12,1498)$ & $(14,8361)$ \\
+ &  & $(17,130)$ & $(19,8597)$ & $(24,4549)$ & $(26,8080)$ & $(28,1885)$ & $(29,4423)$ \\
+\addlinespace[3pt]
+5 & 55924 & $(1,16905)$ & $(3,3)$ & $(5,22646)$ & $(8,4)$ & $(11,40602)$ & $(16,4)$ \\
+ &  & $(19,18452)$ & $(20,8348)$ & $(22,35553)$ & $(24,50495)$ & $(26,117264)$ & $(27,32052)$ \\
+ &  & $(29,117222)$ & $(31,2)$ & $(34,11)$ & $(36,9162)$ & $(38,35411)$ & $(40,79077)$ \\
+ &  & $(41,7174)$ &  &  &  &  &  \\
+\addlinespace[3pt]
+6 & 58118 & $(1,11407)$ & $(3,2)$ & $(5,14034)$ & $(7,5)$ & $(11,24309)$ & $(12,7)$ \\
+ &  & $(14,1398)$ & $(19,37764)$ & $(29,7977)$ & $(30,6845)$ & $(32,22385)$ & $(34,29775)$ \\
+ &  & $(36,52634)$ & $(38,120622)$ & $(39,41740)$ & $(41,111678)$ & $(44,9)$ & $(46,291)$ \\
+ &  & $(48,298)$ & $(50,3551)$ & $(52,26597)$ & $(54,73492)$ &  &  \\
+\addlinespace[3pt]
+7 & 52965 & $(1,7245)$ & $(3,45)$ & $(5,9075)$ & $(7,4)$ & $(9,5)$ & $(11,14009)$ \\
+ &  & $(12,74)$ & $(13,1)$ & $(14,338)$ & $(19,23095)$ & $(20,781)$ & $(22,1253)$ \\
+ &  & $(29,37053)$ & $(30,3)$ & $(39,5)$ & $(41,278)$ & $(42,4996)$ & $(44,14679)$ \\
+ &  & $(46,21408)$ & $(48,31200)$ & $(50,48794)$ & $(52,131530)$ & $(53,46815)$ & $(54,27)$ \\
+ &  & $(55,115024)$ & $(58,7)$ & $(60,125)$ & $(62,15)$ & $(64,1431)$ & $(66,28)$ \\
+ &  & $(68,19579)$ & $(70,68735)$ &  &  &  &  \\
+\addlinespace[3pt]
+8 & 87426 & $(1,5321)$ & $(3,30)$ & $(5,6432)$ & $(6,3)$ & $(10,34)$ & $(11,9431)$ \\
+ &  & $(14,116)$ & $(19,14160)$ & $(22,627)$ & $(27,3)$ & $(29,23224)$ & $(30,1663)$ \\
+ &  & $(32,1386)$ & $(37,2)$ & $(41,35810)$ & $(55,152)$ & $(56,3013)$ & $(58,10058)$ \\
+ &  & $(60,15331)$ & $(62,21644)$ & $(64,30340)$ & $(66,51548)$ & $(68,130561)$ & $(69,44866)$ \\
+ &  & $(70,3609)$ & $(71,116324)$ & $(76,16)$ & $(78,153)$ & $(80,472)$ & $(82,578)$ \\
+ &  & $(84,330)$ & $(86,17442)$ & $(88,60476)$ &  &  &  \\
+\addlinespace[3pt]
+10 & 119845 & $(1,3564)$ & $(2,12)$ & $(5,5270)$ & $(6,4)$ & $(8,723)$ & $(11,7605)$ \\
+ &  & $(12,1864)$ & $(14,13)$ & $(16,24)$ & $(17,118)$ & $(19,9507)$ & $(20,427)$ \\
+ &  & $(22,2907)$ & $(24,68)$ & $(29,12846)$ & $(30,781)$ & $(32,1924)$ & $(34,2339)$ \\
+ &  & $(36,228)$ & $(41,16864)$ & $(42,69)$ & $(44,286)$ & $(46,1571)$ & $(48,2507)$ \\
+ &  & $(55,21819)$ & $(56,114)$ & $(58,101)$ & $(60,1685)$ & $(64,64)$ & $(66,24)$ \\
+ &  & $(71,30263)$ & $(89,5370)$ & $(90,123)$ & $(92,1766)$ & $(94,3880)$ & $(96,10971)$ \\
+ &  & $(98,17456)$ & $(100,25009)$ & $(102,35530)$ & $(104,55218)$ & $(106,108096)$ & $(107,36440)$ \\
+ &  & $(109,116634)$ & $(116,178)$ & $(118,640)$ & $(120,121)$ & $(122,132)$ & $(126,4072)$ \\
+ &  & $(128,14209)$ & $(130,46135)$ &  &  &  &  \\
+\bottomrule\end{tabular}
+\end{table}
+
+\clearpage
+\section{Methods used in the spectral comparison}\label{app:samples}
+For Table~\ref{tab:diagnostic} the starting point has norm one and the root is zero. Write $X_k=x_k-x_0$, $g_k=f(x_0+X_k)$ and $X_0=0$. In the following recurrences the listed decimals specify the steps used in the experiment.
+
+\paragraph{One-call methods.}
+For the optimistic-gradient and three-gradient memory variants let $a_k=k/(k+1)$ and set $g_j=g_0$ for $j<0$. Their update is
+\[
+ X_{k+1}=a_k X_k-s\big[g_k+a_k\beta(g_k-g_{k-1})
+                       +a_k\gamma(g_{k-1}-g_{k-2})\big].
+\]
+The optimistic method uses $(s,\beta,\gamma)=(0.54,1,0)$ and the memory variant uses $(0.54,0.85,-0.12)$. The Popov variant starts at $Y_0=0$ and uses
+\[
+ Y_{k+1}=\frac{k+1}{k+2}Y_k-0.53g_k,\qquad
+ X_{k+1}=\frac{k+2}{k+3}(Y_{k+1}-0.53g_k).
+\]
+For the golden-ratio variant take $\varphi=(1+\sqrt5)/2$ and $Z_{-1}=0$. Its iteration is
+\[
+ Z_k=(1-\varphi^{-1})X_k+\varphi^{-1}Z_{k-1},\qquad
+ X_{k+1}=a_k Z_k-0.65g_k .
+\]
+
+\paragraph{Block methods.}
+FEG uses the two-query block in Section~\ref{sec:blocks}. The untuned three-call method uses $s=1.47$, $H_{10}=0.72$ and $c=(0.12,0.92)$. The four-call method uses $s=2.04$, $H_{10}=0.72$, $(H_{20},H_{21})=(0.16,0.92)$ and $c=(0.12,0.20,0.75)$. A repeated block of size $m$ returns the endpoint after $m\lfloor(N+1)/m\rfloor-1$ calls. The mixed schedule uses all $N$ calls as in Table~\ref{tab:packing}.
+
+\paragraph{Anti-transposition and evaluation.}
+Write an $n$-call method as $X_i=-\sum_{j<i}H_{ij}g_j$ in stacked form through its output at $i=n$, with unspecified coefficients zero. Its increment matrix is $S_{ij}=H_{i+1,j}-H_{ij}$, $0\le i,j<n$. For the anti-transposed optimistic variant and for Dual-FEG, replace $S$ by $S^\sharp_{ij}=S_{n-1-j,n-1-i}$ and recover the new rows of $H$ by cumulative summation. For the scalar normal oracle $f(x)=zx$ and $x_0=1$, evaluate
+\[
+ r_0(z)=1,\qquad r_i(z)=1-z\sum_{j<i}H_{ij}r_j(z).
+\]
+The table entry is the sampled maximum of $N^2|z r_n(z)|^2$ on the grid in Section~\ref{sec:numerics}. For the hinge experiment, apply the mixed schedule directly to $f_{c,t}$ with $x_0=(\cos\theta,\sin\theta)$ on the stated parameter grid.
+\end{document}

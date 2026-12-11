@@ -1,0 +1,37 @@
+{
+  "title": "Residual complexity of Lipschitz monotone operators: From [1,16] to [27/4,625/49] and the sharp 27/4 affine primal-dual separation",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-11",
+  "version": "1.0.0",
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "keywords": [
+    "monotone operators",
+    "minimax optimization",
+    "convex-concave saddle point",
+    "extragradient method",
+    "performance estimation problem",
+    "sum-of-squares",
+    "Faber polynomials",
+    "oracle complexity"
+  ],
+  "description": "Dimension-uniform deterministic forward-oracle residual complexity for monotone L-Lipschitz operators and smooth convex-concave minimax problems: narrowing the leading constant interval from [1, 16] to [27/4, 625/49], proving the exact affine constant 27/4 (including nonnormal operators) and finite-N normal value M_{N+1}^2 (with M_3^2 = 12 - 8 sqrt(2)), and establishing the exact factor-of-27/4 primal-dual coordinate-split separation for quadratic saddles.",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/monotone-operator-minimax-constant-gap-pep-sos/releases/tag/v1.0.0",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ]
+}
